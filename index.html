@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WISE ROBOTICS - Arduino Mastery Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pins: #00A651; --serial: #0071BC; --actuators: #E63B7A;
+            --events: #FFBF00; --control: #FFAB19; --sensing: #4CBFE6;
+            --operators: #59C059; --variables: #FF8C1A; --bg: #F0F4F8;
+            --card: #FFFFFF; --text: #1E293B;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            scroll-behavior: smooth;
+        }
+
+        /* --- COMPANY HEADER --- */
+        .company-banner { text-align: center; padding: 50px 20px 20px; background: white; border-bottom: 5px solid #e2e8f0; }
+        .company-name {
+            font-size: clamp(2rem, 8vw, 3.5rem); font-weight: 800; margin: 0;
+            text-transform: uppercase; letter-spacing: 2px;
+            background: linear-gradient(45deg, #FF1493, #00BFFF, #32CD32, #FFD700, #FF4500);
+            background-size: 400% auto;
+            color: transparent; -webkit-background-clip: text; background-clip: text;
+            animation: gradientFlow 8s ease infinite;
+        }
+
+        @keyframes gradientFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Sidebar Navigation */
+        #sidebar {
+            width: 320px; background: white; height: 100vh;
+            position: fixed; left: -320px; transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 4px 0 15px rgba(0,0,0,0.1); overflow-y: auto; z-index: 2000;
+        }
+        #sidebar.active { left: 0; }
+        .toc-header { padding: 25px; background: var(--serial); color: white; font-size: 1.4rem; font-weight: 600; text-align: center; }
+        .grade-section { padding: 15px 20px 5px; font-size: 0.8rem; text-transform: uppercase; color: #94a3b8; background: #f1f5f9; }
+        .toc-link { display: block; padding: 12px 20px; text-decoration: none; color: var(--text); border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
+        .toc-link:hover { background: #e2e8f0; color: var(--serial); }
+
+        /* Main Area */
+        #main { flex: 1; padding: 40px; max-width: 1000px; margin: auto; }
+        .nav-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px; position: sticky; top: 10px; z-index: 100; }
+        .toggle-btn { background: var(--events); border: none; padding: 15px 30px; border-radius: 50px; font-family: inherit; font-weight: 800; cursor: pointer; box-shadow: 0 5px 0 #d9a300; }
+        .toggle-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #d9a300; }
+
+        /* Project Cards */
+        .project-card { background: var(--card); border-radius: 30px; padding: 40px; margin-bottom: 60px; border: 3px solid #e2e8f0; position: relative; }
+        .grade-badge { padding: 8px 20px; border-radius: 100px; color: white; font-size: 0.9rem; font-weight: 600; margin-bottom: 20px; display: inline-block; }
+        
+        .comp-list { background: #fff9db; border: 2px dashed #fab005; border-radius: 15px; padding: 15px; margin: 20px 0; }
+        .comp-tag { display: inline-block; background: #FFF; padding: 4px 10px; border-radius: 8px; margin: 4px; font-size: 0.85rem; border: 1px solid #ffe066; }
+
+        .steps-box { background: #f1f3f5; border-radius: 20px; padding: 25px; margin-top: 20px; }
+        .step-item { display: flex; align-items: flex-start; gap: 15px; margin-bottom: 15px; font-size: 1.05rem; }
+        .step-num { background: var(--text); color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.8rem; }
+
+        /* Logic Blocks UI */
+        .logic-container { background: #1e1e1e; padding: 20px; border-radius: 15px; margin-top: 20px; overflow-x: auto; white-space: nowrap; }
+        .block { display: inline-block; padding: 10px 18px; border-radius: 8px; color: white; font-size: 0.85rem; margin: 5px; font-weight: 600; position: relative; }
+        .block::after { content: '▼'; position: absolute; bottom: -15px; left: 45%; font-size: 10px; color: #555; }
+        .block:last-child::after { content: ''; }
+
+        .b-pins { background: var(--pins); }
+        .b-serial { background: var(--serial); }
+        .b-actuators { background: var(--actuators); }
+        .b-events { background: var(--events); color: black; }
+        .b-control { background: var(--control); }
+        .b-sensing { background: var(--sensing); }
+        .b-ops { background: var(--operators); }
+        .b-vars { background: var(--variables); }
+
+        .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); z-index: 1500; }
+        .overlay.active { display: block; }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar">
+        <div class="toc-header">Arduino Roadmap</div>
+        <div id="toc-content"></div>
+    </div>
+    <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <div id="main">
+        <div class="company-banner">
+            <div class="company-name">WISE ROBOTICS AND STEM</div>
+        </div>
+
+        <div class="nav-bar">
+            <button class="toggle-btn" onclick="toggleSidebar()">☰ VIEW ALL PROJECTS</button>
+        </div>
+
+        <div id="project-list"></div>
+    </div>
+
+    <script>
+        const projects = [
+            // GRADES 1-3
+            { id: 1, grade: "Grades 1-3", color: "#22c55e", title: "Blinking LED", 
+              components: ["Arduino Uno", "LED", "220Ω Resistor", "Breadboard", "Jumper Wires"],
+              desc: "Make a light turn on and off automatically.", 
+              steps: ["Connect LED Long leg to Pin 13 and short leg to GND (use resistor).", "In PictoBlox, select Upload Mode.", "Drag 'When Arduino Starts Up' block.", "Add a 'Forever' loop.", "Put 'Set Digital Pin 13 HIGH', 'Wait 1s', 'Set Pin 13 LOW', 'Wait 1s'."],
+              logic: ["events:Arduino Starts", "control:Forever", "pins:Set Digital Pin 13 HIGH", "control:Wait 1s", "pins:Set Digital Pin 13 LOW", "control:Wait 1s"] },
+
+            { id: 2, grade: "Grades 1-3", color: "#22c55e", title: "Push Button Light", 
+              components: ["Arduino Uno", "LED", "Push Button", "10kΩ Resistor", "Jumper Wires"],
+              desc: "Press a physical button to light up the LED.", 
+              steps: ["Connect Button to Pin 2 and LED to Pin 13.", "Use an If-Else block to check button state.", "If Pin 2 is HIGH (pressed), set Pin 13 to HIGH."],
+              logic: ["events:Arduino Starts", "control:Forever", "control:If <Read Digital Pin 2> = 1", "pins:Set Pin 13 HIGH", "control:Else", "pins:Set Pin 13 LOW"] },
+
+            { id: 3, grade: "Grades 1-3", color: "#22c55e", title: "Police Siren", 
+              components: ["Arduino Uno", "Piezo Buzzer", "Jumper Wires"],
+              desc: "Create a loud sound that changes pitch.", 
+              steps: ["Connect Buzzer (+) to Pin 9 and (-) to GND.", "Use the 'Play Tone' block.", "Alternate between Note C4 and Note C5 with 0.2s delay."],
+              logic: ["events:Arduino Starts", "control:Forever", "actuators:Play Tone on 9 Note C4", "control:Wait 0.2s", "actuators:Play Tone on 9 Note C5", "control:Wait 0.2s"] },
+
+            { id: 4, grade: "Grades 1-3", color: "#22c55e", title: "Traffic Signal", 
+              components: ["3 LEDs (R, Y, G)", "3 Resistors", "Arduino Uno"],
+              desc: "Control three lights in a timed sequence.", 
+              steps: ["Connect LEDs to Pins 11, 12, 13.", "Green (11) ON for 5s, Yellow (12) ON for 2s, Red (13) ON for 5s.", "Make sure only one is ON at a time!"],
+              logic: ["events:Arduino Starts", "control:Forever", "pins:Set 11 HIGH, 12 LOW, 13 LOW", "control:Wait 5s", "pins:Set 11 LOW, 12 HIGH, 13 LOW", "control:Wait 2s", "pins:Set 11 LOW, 12 LOW, 13 HIGH", "control:Wait 5s"] },
+
+            { id: 5, grade: "Grades 1-3", color: "#22c55e", title: "SOS Light Signal", 
+              components: ["Arduino Uno", "LED", "Resistor"],
+              desc: "Blink a secret emergency code.", 
+              steps: ["Use Repeat blocks for the SOS pattern.", "Repeat 3: Short blink (0.2s).", "Repeat 3: Long blink (0.8s).", "Repeat 3: Short blink (0.2s)."],
+              logic: ["events:Arduino Starts", "control:Repeat 3", "pins:13 HIGH/LOW (0.2s)", "control:Repeat 3", "pins:13 HIGH/LOW (0.8s)", "control:Repeat 3", "pins:13 HIGH/LOW (0.2s)"] },
+
+            { id: 6, grade: "Grades 1-3", color: "#22c55e", title: "The Doorbell", 
+              components: ["Arduino Uno", "Buzzer", "Push Button"],
+              desc: "A button that plays a melody when pressed.", 
+              steps: ["Connect Button to 2, Buzzer to 9.", "If Pin 2 is pressed, play three different notes.", "Add a small wait so the melody doesn't restart too fast."],
+              logic: ["control:If <Read Pin 2> = 1", "actuators:Play Tone 60", "actuators:Play Tone 64", "actuators:Play Tone 67", "control:Wait 1s"] },
+
+            { id: 7, grade: "Grades 1-3", color: "#22c55e", title: "Breathing LED", 
+              components: ["Arduino Uno", "LED", "Resistor"],
+              desc: "Make an LED fade in and out smoothly.", 
+              steps: ["Connect LED to Pin ~9 (PWM).", "Use a 'Repeat 0 to 255' loop to increase brightness.", "Use another 'Repeat 255 to 0' loop to decrease it."],
+              logic: ["events:Arduino Starts", "control:Repeat i from 0 to 255", "pins:Set PWM Pin 9 to (i)", "control:Repeat i from 255 to 0", "pins:Set PWM Pin 9 to (i)"] },
+
+            { id: 8, grade: "Grades 1-3", color: "#22c55e", title: "Magic Wand", 
+              components: ["Arduino Uno", "Tilt Sensor", "LED"],
+              desc: "Shake the wand to turn on the light.", 
+              steps: ["Connect Tilt sensor to Pin 2.", "If Pin 2 reads 1, turn Pin 13 HIGH.", "The light stays on as long as the wand is tilted!"],
+              logic: ["control:Forever", "control:If <Read Pin 2> = 1", "pins:Set 13 HIGH", "control:Else", "pins:Set 13 LOW"] },
+
+            { id: 9, grade: "Grades 1-3", color: "#22c55e", title: "Random Party Light", 
+              components: ["4 LEDs", "Arduino Uno"],
+              desc: "Create a disco effect with random flashing.", 
+              steps: ["Connect LEDs to Pins 10, 11, 12, 13.", "Set a variable 'ChosenLED' to Pick Random 10 to 13.", "Turn 'ChosenLED' HIGH for 0.1s then LOW."],
+              logic: ["vars:Set ChosenLED to <Random 10-13>", "pins:Set Digital Pin (ChosenLED) HIGH", "control:Wait 0.1s", "pins:Set Digital Pin (ChosenLED) LOW"] },
+
+            { id: 10, grade: "Grades 1-3", color: "#22c55e", title: "Mini Piano", 
+              components: ["Arduino Uno", "3 Buttons", "Buzzer"],
+              desc: "Play Do-Re-Mi using three buttons.", 
+              steps: ["Buttons on 2, 3, 4. Buzzer on 9.", "Check each button: If Pin 2 play 60, If Pin 3 play 62, If Pin 4 play 64."],
+              logic: ["control:If Pin 2 then Play 60", "control:If Pin 3 then Play 62", "control:If Pin 4 then Play 64"] },
+
+            // GRADES 4-6
+            { id: 11, grade: "Grades 4-6", color: "#f97316", title: "Smart Street Light", 
+              components: ["Arduino Uno", "LDR (Light Sensor)", "LED", "10kΩ Resistor"],
+              desc: "Detect darkness and turn on the light.", 
+              steps: ["LDR to Analog A0, LED to 13.", "Read Analog A0. If value < 400 (darkness), Set Pin 13 HIGH."],
+              logic: ["control:Forever", "control:If <Read Analog A0> < 400", "pins:Set 13 HIGH", "control:Else", "pins:Set 13 LOW"] },
+
+            { id: 12, grade: "Grades 4-6", color: "#f97316", title: "Distance Alarm", 
+              components: ["Arduino Uno", "Ultrasonic Sensor", "Buzzer"],
+              desc: "Beep when someone gets too close.", 
+              steps: ["Trig: 2, Echo: 3, Buzzer: 9.", "Create variable 'dist'. Set dist to Ultrasonic reading.", "If dist < 10cm, play Buzzer."],
+              logic: ["vars:Set dist to <Ultrasonic Reading>", "control:If dist < 10", "actuators:Play Tone on 9", "control:Else", "actuators:Stop Tone"] },
+
+            { id: 13, grade: "Grades 4-6", color: "#f97316", title: "Potentiometer Servo", 
+              components: ["Arduino Uno", "Servo Motor", "Potentiometer"],
+              desc: "Control a motor by turning a knob.", 
+              steps: ["Potentiometer to A0, Servo to 9.", "Servo angle = (Analog A0 / 1023) * 180.", "Use the Map block if available!"],
+              logic: ["vars:Set angle to <Map Analog A0 from 0-1023 to 0-180>", "actuators:Set Servo Pin 9 to (angle)"] },
+
+            { id: 14, grade: "Grades 4-6", color: "#f97316", title: "Digital Thermometer", 
+              components: ["Arduino Uno", "LM35 Temp Sensor", "Serial Monitor"],
+              desc: "Read room temperature in numbers.", 
+              steps: ["LM35 to A0.", "Calculation: (Analog A0 * 500) / 1023.", "Print the result to Serial Monitor."],
+              logic: ["vars:Set Temp to <(Analog A0 * 0.488)>", "serial:Print (Temp) to Serial"] },
+
+            { id: 15, grade: "Grades 4-6", color: "#f97316", title: "Motion Detector", 
+              components: ["Arduino Uno", "PIR Sensor", "Buzzer"],
+              desc: "Detect movement and sound an alarm.", 
+              steps: ["PIR to Pin 2.", "If Pin 2 = HIGH, start a 'Repeat 10' buzzer beep.", "Wait 5s after alarm to reset."],
+              logic: ["control:If <Read Pin 2> = 1", "control:Repeat 10", "actuators:Play Tone", "control:Wait 5s"] },
+
+            { id: 16, grade: "Grades 4-6", color: "#f97316", title: "Smart Dustbin", 
+              components: ["Arduino Uno", "Servo Motor", "Ultrasonic Sensor"],
+              desc: "Lid opens when your hand is near.", 
+              steps: ["Ultrasonic detects distance.", "If distance < 15cm, set Servo to 90 degrees.", "Wait 3s, then set Servo to 0 degrees."],
+              logic: ["control:If <Ultrasonic> < 15", "actuators:Set Servo 90", "control:Wait 3s", "actuators:Set Servo 0"] },
+
+            { id: 17, grade: "Grades 4-6", color: "#f97316", title: "Laser Tripwire", 
+              components: ["Arduino Uno", "Laser Diode", "LDR"],
+              desc: "Sound alarm if the laser beam is broken.", 
+              steps: ["Laser points at LDR.", "LDR reads high light. If LDR value drops, something crossed the beam.", "Trigger the Alarm!"],
+              logic: ["control:If <Analog A0> < 600", "actuators:Play Sound", "serial:Print 'Intruder!'"] },
+
+            { id: 18, grade: "Grades 4-6", color: "#f97316", title: "Soil Moisture Watch", 
+              components: ["Arduino Uno", "Soil Moisture Sensor", "LED"],
+              desc: "Blink LED if a plant is thirsty.", 
+              steps: ["Sensor in soil (A0).", "If Analog A0 > 700 (Dry), blink Red LED.", "If A0 < 300 (Wet), turn Green LED ON."],
+              logic: ["control:If <Analog A0> > 700", "pins:Blink Red", "control:If <Analog A0> < 300", "pins:Green ON"] },
+
+            { id: 19, grade: "Grades 4-6", color: "#f97316", title: "Clap Switch", 
+              components: ["Arduino Uno", "Sound Sensor", "LED"],
+              desc: "Turn light on/off by clapping.", 
+              steps: ["Sound sensor to D2.", "If Pin 2 = 1, Toggle variable 'LightState'.", "Set LED to 'LightState'."],
+              logic: ["control:If <Pin 2> = 1", "vars:Set LightState to <1 - LightState>", "pins:Set 13 to (LightState)", "control:Wait 0.5s"] },
+
+            { id: 20, grade: "Grades 4-6", color: "#f97316", title: "Radar Sweep", 
+              components: ["Arduino Uno", "Servo", "Ultrasonic"],
+              desc: "Scan the room like a radar.", 
+              steps: ["Attach Ultrasonic to the Servo head.", "Rotate Servo 0 to 180 degrees.", "Print distance at every angle to Serial Monitor."],
+              logic: ["control:Repeat angle 0 to 180", "actuators:Set Servo to (angle)", "serial:Print (Ultrasonic)"] },
+
+            // GRADES 7-9
+            { id: 21, grade: "Grades 7-9", color: "#8b5cf6", title: "LCD Name Display", 
+              components: ["Arduino Uno", "LCD 16x2 (I2C)"],
+              desc: "Write messages on a digital screen.", 
+              steps: ["Connect I2C pins (SDA to A4, SCL to A5).", "Initialise LCD (0x27).", "Set Cursor to 0,0 and Print 'WISE ROBOTICS'."],
+              logic: ["actuators:Initialize LCD I2C", "actuators:LCD Set Cursor 0,0", "actuators:LCD Print 'WISE ROBOTICS'"] },
+
+            { id: 22, grade: "Grades 7-9", color: "#8b5cf6", title: "Live Temp Station", 
+              components: ["Arduino Uno", "LM35 Sensor", "LCD 16x2"],
+              desc: "Build a real thermometer with a screen.", 
+              steps: ["Calculate Temp from LM35.", "Use 'LCD Print' block to show 'Temp: ' and the variable value."],
+              logic: ["vars:Set T to <Analog A0 * 0.48>", "actuators:LCD Clear", "actuators:LCD Print 'Temp: '", "actuators:LCD Print (T)"] },
+
+            { id: 23, grade: "Grades 7-9", color: "#8b5cf6", title: "IR Remote Control", 
+              components: ["Arduino Uno", "IR Receiver", "Remote", "LEDs"],
+              desc: "Control lights from across the room.", 
+              steps: ["Add IR Remote extension.", "Read IR Code. If Code = 'Power Button Code', toggle LED."],
+              logic: ["sensing:Read IR Code", "control:If <IR Code> = '0xFF30CF'", "pins:Toggle Pin 13"] },
+
+            { id: 24, grade: "Grades 7-9", color: "#8b5cf6", title: "Keypad Secret Lock", 
+              components: ["Arduino Uno", "4x4 Keypad", "Servo"],
+              desc: "Enter a 4-digit code to open a lock.", 
+              steps: ["Use Keypad extension.", "Create a variable 'Password'.", "If Keypad string = '1234', move Servo to 90."],
+              logic: ["sensing:Get Keypad String", "control:If <Password> = '1234'", "actuators:Servo 90", "control:Else", "actuators:Play Tone"] },
+
+            { id: 25, grade: "Grades 7-9", color: "#8b5cf6", title: "Speed Controller", 
+              components: ["Arduino Uno", "Potentiometer", "DC Motor", "L298N Driver"],
+              desc: "Control a motor's speed accurately.", 
+              steps: ["Read Potentiometer A0.", "Set PWM Pin (Motor) to (Analog A0 / 4).", "Explain how PWM controls speed."],
+              logic: ["vars:Set Speed to <Analog A0 / 4>", "pins:Set PWM Pin 5 to (Speed)"] },
+
+            { id: 26, grade: "Grades 7-9", color: "#8b5cf6", title: "Auto Plant Waterer", 
+              components: ["Arduino Uno", "Soil Sensor", "Relay", "Water Pump"],
+              desc: "A robot that takes care of your garden.", 
+              steps: ["If Soil Sensor < 500, Set Relay Pin HIGH.", "Wait 2 seconds (watering).", "Set Relay Pin LOW. Wait 1 hour."],
+              logic: ["control:If <Analog A0> < 500", "pins:Set Relay HIGH", "control:Wait 2s", "pins:Set Relay LOW"] },
+
+            { id: 27, grade: "Grades 7-9", color: "#8b5cf6", title: "LCD Stopwatch", 
+              components: ["Arduino Uno", "LCD", "2 Buttons"],
+              desc: "Measure time with high precision.", 
+              steps: ["Button 1: Start Timer.", "Button 2: Stop and Display time on LCD.", "Reset variable 'Clock' to 0."],
+              logic: ["control:If Pin 2 then Set StartTime to Timer", "control:If Pin 3 then Print <Timer - StartTime>"] },
+
+            { id: 28, grade: "Grades 7-9", color: "#8b5cf6", title: "Smart Fan", 
+              components: ["Arduino Uno", "Temp Sensor", "DC Motor"],
+              desc: "Fan turns on only if it's hot.", 
+              steps: ["If Temperature > 30°C, turn Motor ON.", "If Temperature < 28°C, turn Motor OFF.", "This uses 'Hysteresis' logic."],
+              logic: ["control:If <Temp> > 30", "pins:Set Motor HIGH", "control:Else If <Temp> < 28", "pins:Set Motor LOW"] },
+
+            { id: 29, grade: "Grades 7-9", color: "#8b5cf6", title: "Bluetooth Terminal", 
+              components: ["Arduino Uno", "HC-05 Bluetooth Module"],
+              desc: "Send text from phone to Arduino.", 
+              steps: ["Connect TX to RX and RX to TX.", "Read Serial Data. If 'A' received, blink Pin 13."],
+              logic: ["serial:If <Serial Available> > 0", "vars:Set msg to <Serial Read>", "control:If msg = 'A' then Pin 13 HIGH"] },
+
+            { id: 30, grade: "Grades 7-9", color: "#8b5cf6", title: "Full Security Hub", 
+              components: ["LCD", "Keypad", "PIR", "Buzzer"],
+              desc: "The ultimate integrated project.", 
+              steps: ["System starts in 'Armed' mode.", "If PIR detects motion, trigger Alarm.", "User must enter code on Keypad to 'Disarm'."],
+              logic: ["control:If Motion and Armed", "actuators:Play Alarm", "actuators:LCD Print 'Enter Code'", "control:If Keypad = '1234' then Set Armed to 0"] }
+        ];
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.getElementById('overlay').classList.toggle('active');
+        }
+
+        function renderApp() {
+            const container = document.getElementById('project-list');
+            const toc = document.getElementById('toc-content');
+            let currentGrade = "";
+
+            projects.forEach(p => {
+                if(p.grade !== currentGrade) {
+                    currentGrade = p.grade;
+                    const header = document.createElement('div');
+                    header.className = 'grade-section';
+                    header.innerText = currentGrade;
+                    toc.appendChild(header);
+                }
+
+                const link = document.createElement('a');
+                link.className = 'toc-link';
+                link.href = `#p${p.id}`;
+                link.innerText = `${p.id}. ${p.title}`;
+                link.onclick = toggleSidebar;
+                toc.appendChild(link);
+
+                const card = document.createElement('div');
+                card.className = 'project-card';
+                card.id = `p${p.id}`;
+
+                const comps = p.components.map(c => `<span class="comp-tag">🔧 ${c}</span>`).join('');
+
+                const logicBlocks = p.logic.map(l => {
+                    const [cat, text] = l.split(':');
+                    return `<div class="block b-${cat}">${text}</div>`;
+                }).join('');
+
+                const stepsList = p.steps.map((s, idx) => `
+                    <div class="step-item">
+                        <div class="step-num">${idx+1}</div>
+                        <div>${s}</div>
+                    </div>
+                `).join('');
+
+                card.innerHTML = `
+                    <span class="grade-badge" style="background:${p.color}">${p.grade}</span>
+                    <h2 style="font-size:2.2rem; margin:0;">${p.id}. ${p.title}</h2>
+                    
+                    <div class="comp-list">
+                        <strong style="color:#856404; display:block; margin-bottom:10px;">🎒 WHAT YOU NEED:</strong>
+                        ${comps}
+                    </div>
+
+                    <p style="font-size:1.1rem; color:#475569; line-height:1.6;">${p.desc}</p>
+
+                    <div class="steps-box">
+                        <div style="font-weight:800; margin-bottom:15px; color:var(--serial); font-size:0.9rem;">🚀 BUILD STEPS</div>
+                        ${stepsList}
+                    </div>
+
+                    <div style="margin-top:30px;">
+                        <div style="font-weight:800; margin-bottom:15px; font-size:0.9rem; color:#94a3b8;">🧩 PICTOBLOX LOGIC PATH</div>
+                        <div class="logic-container">${logicBlocks}</div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        renderApp();
+    </script>
+</body>
+</html>
